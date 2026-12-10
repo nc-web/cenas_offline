@@ -16,13 +16,18 @@ Responder sempre em **português de Portugal**. O Nuno costuma dizer "podes usar
 - Música remasterizada `aud_master.wav` (−13,9 LUFS).
 - 4K 3840x2160, 30 fps, 480 frames (16 s). Formação 0–11 s vem do v8 com upscale IA
   (Real-ESRGAN x4plus). A partir de 11 s o planeta é a camada nova.
+- **V9b (10/12/2026):** a nuvem de partículas com o núcleo de luz dura até aos **5 s** (pedido do Nuno).
+  `render/retime_formacao.py` gera `/root/x/v8_retime_4K.mp4` (0–1 s igual, 1–5 s ← fonte 1–3,3 s,
+  5–7 s ← fonte 3,3–7 s, depois igual; PCHIP + mistura de frames). Os renders usam esse ficheiro
+  como fonte da formação (`render_v9b.py` = `render.py` com o caminho trocado). A música não muda:
+  é um crescendo contínuo até ao impacto aos ~8,4 s, que fica no mesmo sítio.
 
 ## Onde estão os dados (não estão no git: o repo é público)
 No PC do Nuno (`grow-up-esport5`, Windows, RTX 3070), pastas ligadas à sessão:
 - `D:\GrowUp_Universe_Render\dados\growup_universe_dados.zip` — **tudo o que os scripts
   carregam** (luts, máscaras, textura IA do planeta, plate 4K, logo4x, áudios). ~35 MB.
 - `D:\GrowUp_Universe_Render\Entregaveis\GrowUp_Universe_Intro_v8_IA_4K.mp4` — fonte da formação.
-- `D:\GrowUp_Universe_Render\Entregaveis\v9\` e `...\Natal_v9\` — entregáveis atuais.
+- `D:\GrowUp_Universe_Render\Entregaveis\v9b\` e `...\Natal_v9b\` — entregáveis atuais (v9/Natal_v9 = versão anterior).
 - `D:\GrowUp_Universe_Render\GrowUp_Universe_HyperFrames\` — projetos HyperFrames.
 - `C:\Users\nc\Downloads\GrowUp_Universe_Intro_Natal.mp4` e `..._B_FINAL.mp4` — fontes do Natal.
 - Real-ESRGAN: `D:\GrowUp_Universe_Render\ferramentas\realesrgan\` (usar `-n realesrgan-x4plus -s 4 -t 128`;

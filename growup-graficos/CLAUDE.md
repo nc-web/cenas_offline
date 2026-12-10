@@ -36,6 +36,29 @@ Layout que o Nuno aprovou: **pessoa(s) à direita/centro-direita, bloco de texto
     fica nítido em FHD, ao contrário de ampliar o padrão.
 - Exemplos completos: `exemplos/expedition33_16x9.py`, `exemplos/streamers_de_ouro_16x9.py`.
 
+### A2) Posters em alta resolução (≥1150 px de largura, ex.: exportados do Instagram em .webp)
+**Não é preciso EDSR** (escala final ≤ 1) — converter para PNG e trabalhar direto (~5 min por lote).
+Fluxo: `cutout.py` em background para as pessoas → medir caixas (componentes ligados sobre
+pixels saturados/claros) → script do template → ver resultado e zooms → corrigir restos.
+Templates já feitos (copiar e só mudar as caixas):
+- `exemplos/taca_jogador_16x9.py` — Taça de Portugal, jogador à esquerda com brilho vermelho,
+  TOP N + jogo + nome + caixa info (Kirito/Tekken, Kratosdatuga/SF6). 16:9: jogador à esquerda,
+  2 colunas à direita, patrocinadores em baixo.
+- `exemplos/taca_centro_16x9.py` — Grow uP x Casa Pia (Raquel8 TOP5, Gonçalo Grilo CAMPEÃO):
+  bloco central igual ao original, caixas laterais para as margens, faixas verde/vermelha e traços
+  do topo esticados na horizontal, fundo preto + partículas laranja.
+- `exemplos/interescolas_16x9.py` — poster só gráfico com fundo grunge: textura repetida em espelho,
+  elementos por `diffkey` contra o poster "apagado" (inpaint), pinceladas nos cantos.
+Chaves (em `compose_lib.py`):
+- fundo preto → `blackkey` (reconstrói o original sobre preto; `lo=0.2` para descartar partículas
+  e brilhos fracos à volta de um elemento)
+- fundo texturado → `diffkey`; logos/texto brancos sobre cores → `whitekey(pure=True)`
+- `place_item(..., exclude=[...])` apaga pedaços de outros elementos que caem dentro da caixa;
+  `sx=` estica só na horizontal (faixas, traços).
+Erros já vistos: pedaço da taça dentro da caixa do logo; letra "T" a entrar pela zona de fade do
+jogador; caixas laterais a ficarem "fantasma" no bloco central (subtrair da máscara keep);
+pinceladas dos cantos a trazer pedaços de patrocinadores/twitch.
+
 ### B) Fotos de eventos / prints de carrossel do Instagram → 16:9
 "Só pôr em 16:9 e tirar setas e bolinhas": `tools/carousel_to_16x9.py`.
 Corta faixa em cima/baixo (largura inteira) e escolhe `--y0` para manter cabeças/neons.

@@ -80,3 +80,72 @@ def save(canvas, base):
     out = (np.clip(canvas, 0, 1) * 255 + 0.5).astype(np.uint8)
     Image.fromarray(out).save(base + '.png', optimize=True)
     Image.fromarray(out).save(base + '.jpg', quality=97, subsampling=0)
+
+
+# ---------------------------------------------------------------------------
+# Posters com fundo preto/escuro (templates Taça de Portugal, Casa Pia, etc.)
+# ---------------------------------------------------------------------------
+
+def blackkey(region, hi=0.30, lo=0.0):
+    """'Chave sobre preto': alpha = brilho/hi, cor = rgb/alpha. Colado sobre um fundo
+    quase preto reconstrói o original exatamente — serve para QUALQUER recorte retangular
+    de um poster de fundo preto (texto, logos, brilhos, partículas) sem halos."""
+    a = np.clip((region.max(2) - lo) / (hi - lo), 0, 1)  # lo>0 descarta brilhos/partículas fracas
+    # eps 0.2: em zonas quase pretas não amplifica o ruído/compressão (evita blocos cinzentos)
+    col = np.clip(region / np.maximum(a[..., None], 0.2), 0, 1)
+    return col, a
+
+def diffkey(region, bg_region, lo=0.04, hi=0.22):
+    """Matting por diferença contra o fundo do próprio poster com os elementos apagados
+    (cv2.inpaint). Para fundos texturados não-pretos (ex.: grunge cinzento)."""
+    d = np.abs(region - bg_region).max(2)
+    a = np.clip((d - lo) / (hi - lo), 0, 1)
+    col = np.clip((region - bg_region * (1 - a[..., None])) / np.maximum(a[..., None], 1e-3), 0, 1)
+    return col, a
+
+def soft_rect(h, w, rects, feather=30):
+    """Máscara 0..1 (h,w) = união de retângulos (x0,y0,x1,y1) com bordas suaves."""
+    m = np.zeros((h, w), np.float32)
+    for x0, y0, x1, y1 in rects:
+        cv2.rectangle(m, (int(x0), int(y0)), (int(x1), int(y1)), 1.0, -1)
+    if feather: m = cv2.GaussianBlur(m, (0, 0), feather / 2)
+    return np.clip(m, 0, 1)
+
+def edge_feather(h, w, f=12):
+    """Atenua as bordas de um recorte para não se verem cantos."""
+    y = np.minimum(np.arange(h), np.arange(h)[::-1])[:, None]
+    x = np.minimum(np.arange(w), np.arange(w)[::-1])[None, :]
+    return np.clip(np.minimum(x, y) / f, 0, 1).astype(np.float32)
+
+def place_item(dst, src, box, scale, cx=None, y=None, x=None, keyer=blackkey, sx=None, feather=12, exclude=(), **kw):
+    """Recorta box (x0,y0,x1,y1) de src, aplica keyer, escala (sx = escala horizontal opcional)
+    e cola centrado em cx (ou na esquerda x) com topo em y. Devolve (x, y, w, h) no canvas."""
+    x0, y0, x1, y1 = box
+    col, a = keyer(src[y0:y1, x0:x1], **kw)
+    a = a * edge_feather(*a.shape, f=feather)
+    for ex0, ey0, ex1, ey1 in exclude:  # zonas a apagar (coords do original), ex.: pedaço de outro elemento
+        a[max(0, ey0 - y0):max(0, ey1 - y0), max(0, ex0 - x0):max(0, ex1 - x0)] = 0
+    sx = sx or scale
+    nw, nh = max(1, round((x1 - x0) * sx)), max(1, round((y1 - y0) * scale))
+    interp = cv2.INTER_AREA if scale < 1 else cv2.INTER_LANCZOS4
+    col = cv2.resize(col, (nw, nh), interpolation=interp); a = np.clip(cv2.resize(a, (nw, nh), interpolation=interp), 0, 1)
+    if x is None: x = round(cx - nw / 2)
+    paste(dst, col, a, x, y)
+    return x, y, nw, nh
+
+def particles(h, w, n, color, seed=1, glow=4):
+    """Camada de partículas/brilhos (somar ao fundo)."""
+    rng = np.random.default_rng(seed); sp = np.zeros((h, w), np.float32)
+    for _ in range(n):
+        r = int(rng.choice([1, 1, 1, 2, 2, 3])); a = float(rng.uniform(.3, 1))
+        cv2.circle(sp, (int(rng.integers(0, w)), int(rng.integers(0, h))), r, a, -1, cv2.LINE_AA)
+    sp = sp * 0.8 + cv2.GaussianBlur(sp, (0, 0), glow) * 2.5
+    return np.clip(sp, 0, 1.5)[..., None] * np.array(color, np.float32)
+
+def whitekey(region, lo=0.35, hi=0.75, pure=False):
+    """Só elementos brancos/claros (logos de patrocinadores, texto branco): alpha pelo mínimo
+    dos canais, por isso ignora vermelhos/cores saturadas do fundo."""
+    a = np.clip((region.min(2) - lo) / (hi - lo), 0, 1)
+    if pure:  # pinta tudo de branco (tira tons do fundo, ex.: logo ipdj sobre vermelho)
+        return np.ones_like(region), a
+    return np.clip(region, 0, 1), a

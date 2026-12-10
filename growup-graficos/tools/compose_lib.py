@@ -149,3 +149,30 @@ def whitekey(region, lo=0.35, hi=0.75, pure=False):
     if pure:  # pinta tudo de branco (tira tons do fundo, ex.: logo ipdj sobre vermelho)
         return np.ones_like(region), a
     return np.clip(region, 0, 1), a
+
+_RB = {}
+def rembgkey(region, model='isnet-general-use', lo=0.3, hi=0.8):
+    """Recorte por IA (rembg) de um elemento inteiro (logo, placa, painel, taça…) quando o fundo
+    à volta é foto/ilustração e as outras chaves apanham retângulos de fundo."""
+    from rembg import remove, new_session
+    from PIL import Image as _I
+    if model not in _RB: _RB[model] = new_session(model)
+    u8 = (np.clip(region, 0, 1) * 255).astype(np.uint8)
+    a = np.asarray(remove(_I.fromarray(u8), session=_RB[model]))[..., 3].astype(np.float32) / 255
+    return region, np.clip((a - lo) / (hi - lo), 0, 1)
+
+def brightkey(region, lo=0.5, hi=0.75, close=15, grow=3):
+    """Elementos claros/saturados (texto dourado, vermelho vivo, louros) sobre fundo mais escuro
+    (bokeh, sala): alpha pelo canal máximo; 'close' fecha buracos (texto escuro dentro de uma faixa
+    dourada) e 'grow' alarga para trazer o contorno/sombra escura das letras."""
+    a = np.clip((region.max(2) - lo) / (hi - lo), 0, 1)
+    if close: a = cv2.morphologyEx(a, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (close, close)))
+    if grow: a = np.maximum(a, cv2.dilate(a, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * grow + 1,) * 2)) * 0.9)
+    return region, cv2.GaussianBlur(a, (0, 0), 1.0)
+
+def goldkey(region, lo=0.40, hi=0.65, close=31):
+    """Dourado/amarelo/branco (R e G altos) — ignora os vermelhos do fundo. 'close' preenche o texto
+    escuro dentro de faixas douradas (ex.: pincelada "Parabéns campeão")."""
+    a = np.clip((np.minimum(region[..., 0], region[..., 1]) - lo) / (hi - lo), 0, 1)
+    if close: a = cv2.morphologyEx(a, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (close, close)))
+    return region, cv2.GaussianBlur(a, (0, 0), 1.0)

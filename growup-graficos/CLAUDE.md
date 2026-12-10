@@ -49,6 +49,12 @@ Templates já feitos (copiar e só mudar as caixas):
   do topo esticados na horizontal, fundo preto + partículas laranja.
 - `exemplos/interescolas_16x9.py` — poster só gráfico com fundo grunge: textura repetida em espelho,
   elementos por `diffkey` contra o poster "apagado" (inpaint), pinceladas nos cantos.
+- `exemplos/poster_foto_16x9.py` — fundo fotográfico/ilustrado (noxtherox Top1 com Kazuya; Kiko Silva
+  1.º Lugar pool): fundo = poster com pessoa/texto apagados (inpaint) em cover + blur, ou ilustração
+  grande à direita sobre fundo gerado; pessoa + nome à esquerda; coluna de elementos à direita.
+  Chave por elemento: logo → `rembg`; painéis geométricos → `('poly', [...])`; texto dourado/vermelho
+  sobre bokeh → `bright` (com a pessoa excluída e borda larga); faixa dourada → `gold`; texto branco → `white`.
+  `rembg` falha em texto/painéis (apaga letras) — não usar nesses.
 Chaves (em `compose_lib.py`):
 - fundo preto → `blackkey` (reconstrói o original sobre preto; `lo=0.2` para descartar partículas
   e brilhos fracos à volta de um elemento)

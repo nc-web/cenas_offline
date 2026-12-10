@@ -1,0 +1,34 @@
+GROW uP UNIVERSE — PROJETOS HYPERFRAMES (recriação da V9)
+==========================================================
+
+3 projetos, cada um numa pasta:
+
+  intro_v9      Intro completa (16 s) com música. 0–12 s = formação (clip da V9); a partir dos 12 s
+                tudo é gerado em tempo real: planeta a girar para a esquerda, riscos de luz, logo com
+                brilho, filtro de cinema.
+  fundo_stream  Fundo de stream em loop perfeito de 40 s (planeta já construído sempre a girar).
+  marca_agua    Marca de água transparente em loop de 20 s (planeta + riscos + logo + texto, sem fundo).
+
+COMO ABRIR NO HYPERFRAMES STUDIO
+  1. Abrir a pasta do projeto (ex.: D:\GrowUp_Universe_Render\GrowUp_Universe_HyperFrames\fundo_stream)
+     num terminal e correr:   npm run dev
+     ou, com a app de desktop: npx hyperframes open
+  2. O Studio abre no browser com a timeline e a pré-visualização.
+
+O QUE PODE MUDAR (painel de variáveis do Studio ou no topo do index.html)
+  rotacaoSegundos     segundos por volta do planeta (40 = igual à V9)
+  sentido             -1 = gira para a esquerda, 1 = para a direita
+  intensidadeOrbitas  força dos riscos de luz (0 = desligados, 1 = V9, 1.5 = mais fortes)
+  filtroCinema        0 = sem filtro, 1 = filtro de cinema da V9
+  vinheta             escurecimento dos cantos (0 a 1)
+  corBrilho           cor do brilho dos riscos de luz
+
+  Nota: nos loops (fundo_stream, marca_agua) mantenha rotacaoSegundos igual à duração do loop
+  (ou metade/um terço) para o loop continuar perfeito.
+
+RENDER (exportar)
+  npm run render          MP4 1080p (marca_agua: MOV ProRes 4444 com transparência)
+  npm run render:4k       versão 4K
+  Marca de água em WebM transparente:  npx hyperframes render --format webm
+
+Ficheiros técnicos: universe.js (motor da cena em WebGL), assets/ (fundo, textura do planeta, logo, texto).

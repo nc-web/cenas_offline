@@ -57,7 +57,7 @@ Chaves (em `compose_lib.py`):
   `sx=` estica só na horizontal (faixas, traços).
 Erros já vistos: pedaço da taça dentro da caixa do logo; letra "T" a entrar pela zona de fade do
 jogador; caixas laterais a ficarem "fantasma" no bloco central (subtrair da máscara keep);
-pinceladas dos cantos a trazer pedaços de patrocinadores/twitch.
+pinceladas dos cantos a trazer pedaços de patrocinadores/twitch e do logo UP (logo repetido — tirar só os píxeis vermelhos da pincelada branca).
 
 ### B) Fotos de eventos / prints de carrossel do Instagram → 16:9
 "Só pôr em 16:9 e tirar setas e bolinhas": `tools/carousel_to_16x9.py`.

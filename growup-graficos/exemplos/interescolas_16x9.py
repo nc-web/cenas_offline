@@ -50,6 +50,12 @@ WHITE = {'sponsors', 'date', 'twitch'}   # só branco: ignora pinceladas vermelh
 def put(key, scale, **kw):
     b = ELEMENTS[key]
     keyer = (lambda r: whitekey(r, lo=0.26, hi=0.6, pure=True)) if key in WHITE else (lambda r, bb=b: diffkey(r, bg_orig[bb[1]:bb[3], bb[0]:bb[2]]))
+    if key == 'b_tl':  # a caixa da pincelada branca apanha o topo vermelho do logo UP: tira só o vermelho
+        def keyer(r, bb=b):
+            col, a = diffkey(r, bg_orig[bb[1]:bb[3], bb[0]:bb[2]])
+            red = (r[..., 0] - r[..., 1]) > 0.2
+            red = cv2.dilate(red.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+            return col, a * ~red
     return place_item(canvas, src, b, scale, keyer=keyer, feather=6, exclude=EXCLUDE.get(key, ()), **kw)
 
 s = 0.8  # pinceladas nos cantos/laterais

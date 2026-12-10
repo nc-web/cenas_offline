@@ -1,5 +1,7 @@
 """Renders: intro v9 (4K), stream background loop (4K, 40 s), transparent watermark loop (1080p, 20 s)."""
 import sys, math, subprocess as sp, numpy as np, cv2
+sys.path.insert(0, '/root/core')
+from nucleo_lib import nucleo
 from multiprocessing import Pool
 MODE = sys.argv[1] if len(sys.argv) > 1 else ""
 W, H, FPS = 3840, 2160, 30
@@ -18,7 +20,7 @@ def phi_intro(t):
 def job_intro(args):
     f, buf = args
     t = f / FPS
-    V = np.frombuffer(buf, np.uint8).reshape(H, W, 3).astype(np.float32)
+    V = nucleo(f, np.frombuffer(buf, np.uint8).reshape(H, W, 3).astype(np.float32))
     if f < 330:
         return S.grade(V).astype(np.uint8).tobytes()
     kb = sst(11.95, 12.15, t)                                  # v8 frame -> clean static plate
@@ -73,8 +75,8 @@ if __name__ == '__main__':
         map = staticmethod(lambda f, xs: [f(x) for x in xs])
     pool = _P()
     if MODE == 'intro':
-        rd = sp.Popen(['ffmpeg', '-loglevel', 'error', '-i', '/root/x/v8_retime_4K.mp4', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'], stdout=sp.PIPE)
-        out = enc('/root/y/v9b_intro_4K.mp4', f'{W}x{H}', '/root/x/aud_master.wav', H264)
+        rd = sp.Popen(['ffmpeg', '-loglevel', 'error', '-i', '/root/x/GrowUp_Universe_Intro_v8_IA_4K.mp4', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'], stdout=sp.PIPE)
+        out = enc('/root/y/v9c_intro_4K.mp4', f'{W}x{H}', '/root/x/aud_master.wav', H264)
         n = W * H * 3; f = 0
         while f < 480:
             batch = []

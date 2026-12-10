@@ -16,18 +16,33 @@ Responder sempre em **português de Portugal**. O Nuno costuma dizer "podes usar
 - Música remasterizada `aud_master.wav` (−13,9 LUFS).
 - 4K 3840x2160, 30 fps, 480 frames (16 s). Formação 0–11 s vem do v8 com upscale IA
   (Real-ESRGAN x4plus). A partir de 11 s o planeta é a camada nova.
-- **V9b (10/12/2026):** a nuvem de partículas com o núcleo de luz dura até aos **5 s** (pedido do Nuno).
-  `render/retime_formacao.py` gera `/root/x/v8_retime_4K.mp4` (0–1 s igual, 1–5 s ← fonte 1–3,3 s,
-  5–7 s ← fonte 3,3–7 s, depois igual; PCHIP + mistura de frames). Os renders usam esse ficheiro
-  como fonte da formação (`render_v9b.py` = `render.py` com o caminho trocado). A música não muda:
-  é um crescendo contínuo até ao impacto aos ~8,4 s, que fica no mesmo sítio.
+- **V9c (10/12/2026):** o **núcleo de luz** da formação mantém-se até quase ao impacto (~7,4 s),
+  com a velocidade original da formação. `render/nucleo_prep.py` mede o perfil radial do núcleo
+  aos 2,2–2,8 s e calcula, por frame, o brilho em falta (só raio ≤ ~350 px em 4K) → `/root/core/nucleo.npy`;
+  `render/nucleo_lib.nucleo(f, frame)` soma-o antes do filtro (entra 3,0–3,3 s, sai 6,9–7,5 s, respiração ±4 %).
+  Os renders chamam `nucleo()` sobre a frame da formação (centro do núcleo em 4K: 1852,878).
+  **Não abrandar a formação** (V9b, com retime 1–5 s, foi rejeitada: rotação lenta demais).
+- **V9d (10/12/2026, atual):** igual à V9c + **Terra a rodar para a frente** (superfície vem do horizonte
+  para baixo) a partir de quando aparece (frame 285, 9,5 s): arranque mais rápido que abranda
+  (θ = 3°/s·d + 6°·(1−e^(−d/0,8))). Modelo: esfera ortográfica do limbo (círculo em 4K: centro
+  (1863, 7264), R 5657, `earth_circle.npy`); `render/terra_prep.py` faz a textura de detalhe
+  (imagem/iluminação) sem o texto (preenchido linha a linha com luminância dos lados) →
+  `/root/earth/detail.npy`; `render/terra_lib.earth(f, frame)` reamostra o detalhe em β+θ (banda
+  67–80°, período 12°, costura 3°) e multiplica a frame pelo rácio, exceto letras e o limbo (fixos).
+  Texto: só fica fixo onde a frame já mostra as letras (teste de presença vs plate, letras claras >110,
+  componentes >400 px; frase e linha vermelha de baixo sem filtro de área). Clarão branco (f≈299–303):
+  sem rotação. O centro por trás do texto não tem textura (detalhe = média local), para não haver letras-fantasma.
+  Memória: renders com x264 `rc-lookahead=15:threads=2` (com o default deu OOM). `render/splice_frames.py`
+  refaz só um intervalo de frames e recodifica (útil para corrigir sem renderizar tudo).
+  Natal V9d: overlays com `natal/extrair_overlay_v9d.py` (sem forçar a faixa inteira da frase, senão
+  ficava uma faixa de Terra parada).
 
 ## Onde estão os dados (não estão no git: o repo é público)
 No PC do Nuno (`grow-up-esport5`, Windows, RTX 3070), pastas ligadas à sessão:
-- `D:\GrowUp_Universe_Render\dados\growup_universe_dados.zip` — **tudo o que os scripts
+- `D:\GrowUp_Universe_Render\dados\growup_universe_dados_v2.zip` — **tudo o que os scripts
   carregam** (luts, máscaras, textura IA do planeta, plate 4K, logo4x, áudios). ~35 MB.
 - `D:\GrowUp_Universe_Render\Entregaveis\GrowUp_Universe_Intro_v8_IA_4K.mp4` — fonte da formação.
-- `D:\GrowUp_Universe_Render\Entregaveis\v9b\` e `...\Natal_v9b\` — entregáveis atuais (v9/Natal_v9 = versão anterior).
+- `D:\GrowUp_Universe_Render\Entregaveis\v9c\` e `...\Natal_v9c\` — entregáveis atuais (v9, v9b = versões anteriores).
 - `D:\GrowUp_Universe_Render\GrowUp_Universe_HyperFrames\` — projetos HyperFrames.
 - `C:\Users\nc\Downloads\GrowUp_Universe_Intro_Natal.mp4` e `..._B_FINAL.mp4` — fontes do Natal.
 - Real-ESRGAN: `D:\GrowUp_Universe_Render\ferramentas\realesrgan\` (usar `-n realesrgan-x4plus -s 4 -t 128`;
@@ -37,13 +52,16 @@ No PC do Nuno (`grow-up-esport5`, Windows, RTX 3070), pastas ligadas à sessão:
 1. Trazer os ficheiros do PC com `device_stage_files` (zip + v8 IA 4K; + Natal/B_FINAL se for Natal).
 2. `bash growup-universe/setup.sh <zip> <v8_IA_4K.mp4> [Natal.mp4] [B_FINAL.mp4]`
    → desempacota para `/root/x`, `/root/y`, `/root/hf`, `/root/natal` (caminhos fixos dos scripts).
-3. Renderizar (single process; ~16–20 min a intro 4K, ~1 h o loop de 40 s):
-   - Intro V9: `cd /root/y && python3 render.py intro` → `/root/y/v9_intro_4K.mp4`
+3. Antes da V9d: `python3 /root/earth/earth_prep.py` (gera `/root/earth/detail.npy`, ~10 s).
+   Renderizar (single process; ~16–20 min a intro 4K, ~1 h o loop de 40 s):
+   - Intro atual (V9d): `cd /root/y && python3 render_v9d.py intro` → `/root/y/v9d_intro_4K.mp4`
+     (`render.py intro` = V9 original)
    - Marca de água: `python3 render.py wm` → ProRes 4444 (16-bit alfa, ~1 GB) — depois reduzir
      com `prores_ks -profile:v 4 -qscale:v 12 -alpha_bits 8` (~360 MB) e fazer WebM a partir do MOV.
    - Fundo de stream 40 s: `python3 render.py stream`
    - Natal: `python3 /path/natal/extrair_overlay.py` (gera `/root/natal/ov/*.png`, ~2 min) e
      depois `python3 render_natal.py intro` → `/root/natal/natal_v9_4K.mp4`.
+     Natal atual: `natal/extrair_overlay_v9d.py` + `render_natal_v9d.py intro`.
 4. Formatos: `bash growup-universe/formatos.sh master_4K.mp4 Prefixo` (1080p, Reel 9:16, Quadrado 1:1).
 5. Entregar: `SendUserFile` e depois `device_commit_files` com o **fileUuid** para
    `D:\GrowUp_Universe_Render\Entregaveis\<versão>\`.

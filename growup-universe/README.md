@@ -17,4 +17,4 @@ versão de Natal e projetos para o HyperFrames Studio.
 | `CLAUDE.md` | Workflow, parâmetros e erros já vistos |
 
 Os dados binários (texturas, máscaras, áudio, vídeos) **não** estão no git porque o repositório é público.
-Ficam no PC em `D:\GrowUp_Universe_Render\dados\growup_universe_dados.zip`.
+Ficam no PC em `D:\GrowUp_Universe_Render\dados\growup_universe_dados_v2.zip`.

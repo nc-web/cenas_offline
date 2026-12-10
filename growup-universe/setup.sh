@@ -5,12 +5,12 @@
 set -e
 ZIP="$1"; V8="$2"; NATAL="$3"; BFINAL="$4"
 [ -f "$ZIP" ] || { echo "falta o zip de dados"; exit 1; }
-mkdir -p /root/x /root/y /root/hf /root/natal/ov /root/natal/fontes
+mkdir -p /root/x /root/y /root/hf /root/natal/ov /root/natal/ovd /root/natal/fontes /root/earth /root/core
 TMP=$(mktemp -d); unzip -q -o "$ZIP" -d "$TMP"
-for d in x y hf natal; do cp -n "$TMP/$d/"* /root/$d/ 2>/dev/null || true; done
+for d in x y hf natal earth core; do cp -n "$TMP/$d/"* /root/$d/ 2>/dev/null || true; done
 rm -rf "$TMP"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-cp "$HERE"/render/*.py /root/y/
+cp "$HERE"/render/*.py /root/y/; cp "$HERE"/render/nucleo_lib.py /root/core/; cp "$HERE"/render/terra_lib.py /root/earth/earth_lib.py; cp "$HERE"/render/terra_prep.py /root/earth/earth_prep.py
 cp "$HERE"/hyperframes/{universe.js,mkassets.py,mkproj.py} /root/hf/
 [ -n "$V8" ] && cp "$V8" /root/x/GrowUp_Universe_Intro_v8_IA_4K.mp4
 [ -n "$NATAL" ] && cp "$NATAL" /root/natal/fontes/GrowUp_Universe_Intro_Natal.mp4

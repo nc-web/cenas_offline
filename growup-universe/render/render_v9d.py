@@ -1,5 +1,9 @@
 """Renders: intro v9 (4K), stream background loop (4K, 40 s), transparent watermark loop (1080p, 20 s)."""
 import sys, math, subprocess as sp, numpy as np, cv2
+sys.path.insert(0, '/root/core')
+from nucleo_lib import nucleo
+sys.path.insert(0, '/root/earth')
+from earth_lib import earth
 from multiprocessing import Pool
 MODE = sys.argv[1] if len(sys.argv) > 1 else ""
 W, H, FPS = 3840, 2160, 30
@@ -11,17 +15,6 @@ def init():
 def sst(a, b, x):
     t = min(max((x - a) / (b - a), 0.0), 1.0); return t * t * (3 - 2 * t)
 
-# ---------------- natal overlay
-def natal(f, fr):
-    if f < 268: return fr
-    o = cv2.imread(f'/root/natal/ov/ov_{f:03d}.png', cv2.IMREAD_UNCHANGED)
-    n = cv2.resize(o[..., :3], (W, H), interpolation=cv2.INTER_LANCZOS4).astype(np.float32)
-    n = np.clip(n + 0.45 * (n - cv2.GaussianBlur(n, (0, 0), 1.6)), 0, 255)
-    a = cv2.resize(o[..., 3], (W, H), interpolation=cv2.INTER_LINEAR).astype(np.float32)[..., None] / 255
-    out = fr * (1 - a) + n * a
-    A = S.A4[..., None]
-    return out * (1 - A) + fr * A
-
 # ---------------- intro
 W_INTRO = TAU / 40
 def phi_intro(t):
@@ -29,17 +22,17 @@ def phi_intro(t):
 def job_intro(args):
     f, buf = args
     t = f / FPS
-    V = np.frombuffer(buf, np.uint8).reshape(H, W, 3).astype(np.float32)
+    V = nucleo(f, np.frombuffer(buf, np.uint8).reshape(H, W, 3).astype(np.float32))
     if f < 330:
-        return S.grade(natal(f, V)).astype(np.uint8).tobytes()
+        return S.grade(earth(f, V)).astype(np.uint8).tobytes()
     kb = sst(11.95, 12.15, t)                                  # v8 frame -> clean static plate
-    base = V * (1 - kb) + S.PLATE * kb
+    base = earth(f, V * (1 - kb) + S.PLATE * kb)
     fr = S.compose(base, phi_intro(t), t - 11.0, 40.0, ck=sst(11.4, 12.4, t), pk=sst(11.0, 11.3, t))
     if 13.6 < t < 14.6:                                        # light glint across the logo
         q = (t - 13.6) / 1.0; pos = 900 + q * 3400
         band = np.exp(-(((S.XX + 0.45 * S.YY) - pos) / 70.0) ** 2) * S.A4
         fr = fr + band[..., None] * np.array([210, 225, 255], np.float32) * 0.5 * math.sin(math.pi * q)
-    return S.grade(natal(f, fr)).astype(np.uint8).tobytes()
+    return S.grade(fr).astype(np.uint8).tobytes()
 
 # ---------------- stream background (seamless 40 s loop)
 P_STREAM = 40.0
@@ -76,7 +69,7 @@ def enc(out, size, extra_in=None, vcodec=None):
     if extra_in: cmd += ['-i', extra_in, '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '320k', '-shortest']
     cmd += vcodec + ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', out]
     return sp.Popen(cmd, stdin=sp.PIPE)
-H264 = ['-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-x264-params', 'aq-mode=3', '-pix_fmt', 'yuv420p']
+H264 = ['-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-x264-params', 'aq-mode=3:rc-lookahead=15:threads=2', '-pix_fmt', 'yuv420p']
 
 if __name__ == '__main__':
     init()
@@ -84,8 +77,8 @@ if __name__ == '__main__':
         map = staticmethod(lambda f, xs: [f(x) for x in xs])
     pool = _P()
     if MODE == 'intro':
-        rd = sp.Popen(['ffmpeg', '-loglevel', 'error', '-i', '/root/x/v8_retime_4K.mp4', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'], stdout=sp.PIPE)
-        out = enc('/root/natal/natal_v9b_4K.mp4', f'{W}x{H}', '/root/natal/aud_natal.wav', H264)
+        rd = sp.Popen(['ffmpeg', '-loglevel', 'error', '-i', '/root/x/GrowUp_Universe_Intro_v8_IA_4K.mp4', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'], stdout=sp.PIPE)
+        out = enc('/root/y/v9d_intro_4K.mp4', f'{W}x{H}', '/root/x/aud_master.wav', H264)
         n = W * H * 3; f = 0
         while f < 480:
             batch = []

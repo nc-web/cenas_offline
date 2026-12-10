@@ -22,16 +22,22 @@ SPECS = {
     col3=[((770, 840, 1300, 920), 40), ((848, 970, 1242, 1122), 34), ((790, 1125, 1295, 1508), 0)],
     sponsors=((70, 1560, 1300, 1686), 0.75)),
  'kratos': dict(
-    person=(0, 170, 640, 1345), person_fade=(520, 600), person_x=0,
+    person=(0, 170, 690, 1345), person_fade=(520, 600), person_x=0,
     t=1.08, c2=1000, c3=1575,
     col2=[((365, 10, 775, 165, (725, 115, 775, 165)), 18), ((730, 120, 990, 380), 8), ((603, 382, 1112, 610), 6), ((665, 608, 1095, 688), 0)],
     col3=[((683, 680, 1068, 832), 26), ((604, 842, 1132, 965), 30), ((690, 985, 1105, 1310), 0)],
-    sponsors=((50, 1345, 1050, 1462), 0.9)),
+    sponsors=((50, 1345, 1050, 1462), 0.9),
+    inpaint=[(598, 836, 700, 970)]),   # "K" do nome por cima do braço: apagar antes de recortar o jogador
 }
 
 def build(name):
     S = SPECS[name]
     src = load(f'{name}.png'); cut = load_alpha(f'{name}_cut.png')
+    psrc = src.copy()  # cópia para o jogador, com texto sobreposto apagado (inpaint)
+    for bx0, by0, bx1, by1 in S.get('inpaint', []):
+        reg8 = (psrc[by0:by1, bx0:bx1] * 255).astype(np.uint8)
+        mk = cv2.dilate((reg8.min(2) > 110).astype(np.uint8) * 255, np.ones((5, 5), np.uint8))
+        psrc[by0:by1, bx0:bx1] = cv2.inpaint(reg8, mk, 5, cv2.INPAINT_TELEA).astype(np.float32) / 255
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
 
     # fundo: preto + brilho vermelho atrás do jogador + partículas vermelhas
@@ -43,7 +49,7 @@ def build(name):
     # jogador: região inteira com chave sobre preto (traz o brilho vermelho original),
     # desvanecida à direita para não trazer texto; o jogador em si vem pela máscara rembg
     x0, y0, x1, y1 = S['person']
-    reg = src[y0:y1, x0:x1]; col, a = blackkey(reg)
+    reg = psrc[y0:y1, x0:x1]; col, a = blackkey(reg)
     f0, f1 = S['person_fade']
     fx = np.clip((f1 - np.arange(x1 - x0)) / (f1 - f0), 0, 1)[None, :]
     pa = cut[y0:y1, x0:x1]

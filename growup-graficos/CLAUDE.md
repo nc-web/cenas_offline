@@ -55,6 +55,8 @@ Chaves (em `compose_lib.py`):
 - fundo texturado → `diffkey`; logos/texto brancos sobre cores → `whitekey(pure=True)`
 - `place_item(..., exclude=[...])` apaga pedaços de outros elementos que caem dentro da caixa;
   `sx=` estica só na horizontal (faixas, traços).
+Recorte de pessoas: o `isnet` às vezes corta braços escuros com brilho vermelho — juntar com
+`u2net_human_seg` (rembg) abaixo dos ombros; texto sobreposto ao corpo apagar com inpaint (`inpaint=` no spec).
 Erros já vistos: pedaço da taça dentro da caixa do logo; letra "T" a entrar pela zona de fade do
 jogador; caixas laterais a ficarem "fantasma" no bloco central (subtrair da máscara keep);
 pinceladas dos cantos a trazer pedaços de patrocinadores/twitch e do logo UP (logo repetido — tirar só os píxeis vermelhos da pincelada branca).

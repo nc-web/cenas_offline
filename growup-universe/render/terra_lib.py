@@ -19,6 +19,7 @@ _tk=cv2.dilate((_TM>0.1).astype(np.uint8),np.ones((5,5),np.uint8)).astype(np.flo
 _tk=cv2.GaussianBlur(_tk,(0,0),1.5)
 _W=(_we*_in).astype(np.float32)[...,None]
 _hole=np.load('/root/earth/hole.npy').astype(np.float32)
+_dark=np.clip(cv2.GaussianBlur(_hole,(0,0),40)*1.3,0,1)[...,None]   # fundo escuro suave por trás do texto vetorial
 _keep_q=cv2.resize(1-_hole,(_w//4,_h//4),interpolation=cv2.INTER_AREA)
 _TMb=(_TM>0.1).astype(np.uint8)
 _pl0=cv2.imread('/root/y/plate361.png')[Y0:Y1].astype(np.int16)
@@ -63,16 +64,12 @@ def earth(f, img):
     A=_samp(_src(s)); B=_samp(_src(s-PER))
     Dr=A*(1-a[...,None]).astype(np.float32)+B*a[...,None].astype(np.float32)
     rg=img[Y0:Y1].copy()
-    pres=((np.abs(rg-_plate()).mean(2)<30)&(_TMb>0)&((_plate().max(2)>110)|(_LINE>0))&((rg.max(2)>110)|(_LINE>0))).astype(np.uint8)
-    raw_pres=pres.copy()
-    pres=cv2.morphologyEx(pres,cv2.MORPH_OPEN,np.ones((5,5),np.uint8))
-    n_,lab_,st_,_c=cv2.connectedComponentsWithStats(pres)
-    pres=np.isin(lab_,np.nonzero(st_[:,4]>400)[0][1:]).astype(np.uint8) if n_>1 else pres
-    pres[495:]=np.maximum(pres[495:],raw_pres[495:])        # frase pequena em baixo (letras finas)
-    pres=cv2.dilate(pres,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(31,31))).astype(np.float32)
-    keep=1-np.clip(cv2.dilate(pres,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(41,41))),0,1)
-    pres=cv2.GaussianBlur(pres,(0,0),3)[...,None]
-    E=_light(rg,keep)*Dr
+    # V9e: o texto antigo sai (vai ser desenhado em vetor depois do filtro); só a linha vermelha fica da frame
+    pres=((np.abs(rg-_plate()).mean(2)<30)&(_LINE>0)).astype(np.uint8)
+    pres=cv2.dilate(pres,np.ones((5,5),np.uint8)).astype(np.float32)
+    keep=1-np.clip(np.maximum(_hole,cv2.dilate(pres,np.ones((9,9),np.uint8))),0,1)
+    pres=cv2.GaussianBlur(pres,(0,0),1.5)[...,None]
+    E=_light(rg,keep)*Dr*(1-0.6*_dark)
     k=_W*(1-pres)
     rr_=float(rg[200:].mean())/max(float(_plate()[200:].mean()),1.0)   # clarão branco: a Terra fica como está nessas 3-4 frames
     k=k*float(np.clip((1.35-rr_)/0.2,0,1))

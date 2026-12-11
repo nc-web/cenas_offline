@@ -19,3 +19,4 @@ python3 -c "import cv2, numpy; print('opencv', cv2.__version__)"
 ffmpeg -version | head -1
 echo "pronto: dados em /root/x /root/y /root/hf /root/natal"
 mkdir -p /root/seam && cp "$HERE"/costura/seam_*.py /root/seam/ && (cd /root/seam && python3 seam_prep.py)
+mkdir -p /root/form && cp "$HERE"/formacao/* /root/form/ && (cd /root/form && gcc -O3 -march=native -ffast-math -shared -fPIC -o libdust.so dust.c -lm && python3 measure.py >/dev/null && python3 energy_prep.py >/dev/null)

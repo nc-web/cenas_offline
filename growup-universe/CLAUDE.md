@@ -65,19 +65,34 @@ Responder sempre em **português de Portugal**. O Nuno costuma dizer "podes usar
   dentro do disco (menos o logo à medida que aparece, e menos onde o clarão satura, lum>215), para manter
   logo e clarão originais; a partir de 10,45 s entra a camada `compose` como na V9g. Rotação TAU/18 desde 9,0 s.
 
-- **V9i (11/12/2026, atual):** V9h + **costura do vídeo IA v8 aos 6,0 s suavizada** (frames 179→180→181 o disco
+- **V9i (11/12/2026):** V9h + **costura do vídeo IA v8 aos 6,0 s suavizada** (frames 179→180→181 o disco
   de poeira mudava de forma/brilho de repente — fim de um segmento gerado). `costura/seam_prep.py` mede o salto de
   baixa frequência (blur σ6 a 960×540) → `/root/seam/jump.npy`, `mid.npy`; `costura/seam_lib.py` distribui-o por
   168–193 (smoothstep) e põe o 180 a meio. Aplicado ao frame v8 antes do `nucleo`. Para detetar outras costuras:
   diferença média entre frames consecutivos desfocados na zona do núcleo (pico ≈ 2× os vizinhos).
   Feito com `/root/earth/splice.py render_v9i <v9h.mp4> <v9i.mp4> 168 193` (só re-renderiza esses frames).
 
+- **V9j (11/12/2026, atual):** **formação 0–9 s refeita para ficar nítida e realista** (`formacao/`).
+  As partículas do v8 IA são traços esborratados (filas de pontos) — redesenhá-las só realçava o defeito, por isso
+  a poeira é procedimental: `dust.c` → `libdust.so` (gcc -O3 -shared) desenha ~800 mil splats gaussianos
+  (pó fino, grãos, faíscas, anéis exteriores) em órbita kepleriana no plano do disco medido no v8
+  (`measure.py` → `disk.json`, ajustado por polinómio grau 3: cx, cy, a, b, ang; ×1,1), sentido horário,
+  ~60°/s a r=0,47; colapso final 7,2–8,4 s. Brilho por partícula = mapa de onde o v8 tem partículas
+  (`energy_prep.py` → `energy.npy`, energia do passa-alto) ∪ brilho do v8; cor = crominância local do v8.
+  Base = baixa frequência do v8 com pretos mais fundos, só dentro do disco (rochas, nuvens e explosão mantêm
+  o detalhe original; deixa de mexer a partir de 7,3–7,9 s). Núcleo com perfil de estrela, estrelas de fundo nítidas.
+  Tudo sai de cena 9,2–10,1 s. Ordem: seam → nucleo → FORM.enhance → spin_early → earth → grade → texto.
+  **Em 2 passos (num só processo dá falta de memória):** 1) `formacao/make_src.py` → `/root/form/v8_form.mp4`
+  (v8 com costura + formação, crf 8 yuv444); 2) `splice.py render_v9j <v9i> <v9j> 0 305 /root/form/v8_form.mp4`
+  (o 6.º argumento do splice é a fonte). Nesta ordem o `nucleo` fica por cima da formação. Poeira some 8,1–8,5 s. Prep: `measure.py` (cria small.npy + disk.json),
+  `energy_prep.py`, compilar `dust.c` em `/root/form`.
+
 ## Onde estão os dados (não estão no git: o repo é público)
 No PC do Nuno (`grow-up-esport5`, Windows, RTX 3070), pastas ligadas à sessão:
 - `D:\GrowUp_Universe_Render\dados\growup_universe_dados_v3.zip` — **tudo o que os scripts
   carregam** (luts, máscaras, textura IA do planeta, plate 4K, logo4x, áudios). ~35 MB.
 - `D:\GrowUp_Universe_Render\Entregaveis\GrowUp_Universe_Intro_v8_IA_4K.mp4` — fonte da formação.
-- `D:\GrowUp_Universe_Render\Entregaveis\v9i\` e `...\Natal_v9i\` — entregáveis atuais (v9 … v9h = versões anteriores).
+- `D:\GrowUp_Universe_Render\Entregaveis\v9j\` e `...\Natal_v9j\` — entregáveis atuais (v9 … v9i = versões anteriores).
 - `D:\GrowUp_Universe_Render\GrowUp_Universe_HyperFrames\` — projetos HyperFrames.
 - `C:\Users\nc\Downloads\GrowUp_Universe_Intro_Natal.mp4` e `..._B_FINAL.mp4` — fontes do Natal.
 - Real-ESRGAN: `D:\GrowUp_Universe_Render\ferramentas\realesrgan\` (usar `-n realesrgan-x4plus -s 4 -t 128`;
@@ -89,7 +104,7 @@ No PC do Nuno (`grow-up-esport5`, Windows, RTX 3070), pastas ligadas à sessão:
    → desempacota para `/root/x`, `/root/y`, `/root/hf`, `/root/natal` (caminhos fixos dos scripts).
 3. Antes da V9d: `python3 /root/earth/earth_prep.py` (gera `/root/earth/detail.npy`, ~10 s).
    Renderizar (single process; ~16–20 min a intro 4K, ~1 h o loop de 40 s):
-   - Intro atual (V9i): `python3 /root/earth/clean_prep.py` e depois `cd /root/y && python3 render_v9i.py intro` → `/root/y/v9i_intro_4K.mp4`
+   - Intro atual (V9j): `python3 /root/earth/clean_prep.py` e depois `cd /root/y && python3 render_v9j.py intro` → `/root/y/v9j_intro_4K.mp4`
      (V9d: `render_v9d.py`)
      (`render.py intro` = V9 original)
    - Marca de água: `python3 render.py wm` → ProRes 4444 (16-bit alfa, ~1 GB) — depois reduzir
@@ -97,7 +112,7 @@ No PC do Nuno (`grow-up-esport5`, Windows, RTX 3070), pastas ligadas à sessão:
    - Fundo de stream 40 s: `python3 render.py stream`
    - Natal: `python3 /path/natal/extrair_overlay.py` (gera `/root/natal/ov/*.png`, ~2 min) e
      depois `python3 render_natal.py intro` → `/root/natal/natal_v9_4K.mp4`.
-     Natal atual: `natal/extrair_overlay_v9f.py` + `render_natal_v9i.py intro`.
+     Natal atual: `natal/extrair_overlay_v9f.py` + `render_natal_v9j.py intro`.
 4. Formatos: `bash growup-universe/formatos.sh master_4K.mp4 Prefixo` (1080p, Reel 9:16, Quadrado 1:1).
 5. Entregar: `SendUserFile` e depois `device_commit_files` com o **fileUuid** para
    `D:\GrowUp_Universe_Render\Entregaveis\<versão>\`.

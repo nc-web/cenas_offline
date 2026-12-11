@@ -18,3 +18,4 @@ cp "$HERE"/hyperframes/{universe.js,mkassets.py,mkproj.py} /root/hf/
 python3 -c "import cv2, numpy; print('opencv', cv2.__version__)"
 ffmpeg -version | head -1
 echo "pronto: dados em /root/x /root/y /root/hf /root/natal"
+mkdir -p /root/seam && cp "$HERE"/costura/seam_*.py /root/seam/ && (cd /root/seam && python3 seam_prep.py)

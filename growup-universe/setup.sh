@@ -10,7 +10,7 @@ TMP=$(mktemp -d); unzip -q -o "$ZIP" -d "$TMP"
 for d in x y hf natal earth core; do cp -n "$TMP/$d/"* /root/$d/ 2>/dev/null || true; done
 rm -rf "$TMP"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-mkdir -p /root/txt; cp "$HERE"/texto/* /root/txt/; cp "$HERE"/render/*.py /root/y/; cp "$HERE"/render/nucleo_lib.py /root/core/; cp "$HERE"/render/terra_lib.py /root/earth/earth_lib.py; cp "$HERE"/render/terra_prep.py /root/earth/earth_prep.py
+mkdir -p /root/txt; cp "$HERE"/texto/* /root/txt/; cp "$HERE"/render/*.py /root/y/; cp "$HERE"/render/nucleo_lib.py /root/core/; cp "$HERE"/render/terra_lib.py /root/earth/earth_lib.py; cp "$HERE"/render/terra_prep.py /root/earth/earth_prep.py; cp "$HERE"/render/terra_clean_prep.py /root/earth/clean_prep.py; cp "$HERE"/natal/extrair_overlay_v9f.py /root/natal/extract_f.py
 cp "$HERE"/hyperframes/{universe.js,mkassets.py,mkproj.py} /root/hf/
 [ -n "$V8" ] && cp "$V8" /root/x/GrowUp_Universe_Intro_v8_IA_4K.mp4
 [ -n "$NATAL" ] && cp "$NATAL" /root/natal/fontes/GrowUp_Universe_Intro_Natal.mp4

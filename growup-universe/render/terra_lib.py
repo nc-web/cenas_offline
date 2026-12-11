@@ -45,34 +45,38 @@ def _unused(rg):
     num=cv2.GaussianBlur(q*_keep_q[...,None],(0,0),9); den=cv2.GaussianBlur(_keep_q,(0,0),9)[...,None]
     L=num/np.maximum(den,1e-3)
     return cv2.resize(L,(_w,_h),interpolation=cv2.INTER_LINEAR)+4
-BHI=math.radians(80.0); PER=math.radians(12.0); BL=math.radians(3.0)
+BHI=math.radians(82.0); PER=math.radians(12.0); BL=math.radians(5.0)
 T0=285/30.0
 def theta(t):
     d=max(0.0,t-T0)
     return math.radians(3.0*d+6.0*(1-math.exp(-d/0.8)))
 def _src(s):
-    s=np.where(s>BHI,s-PER,s); s=np.where(s>BHI,s-PER,s)
     ys=_cy-_R*_rho*np.sin(s)
     return ys.astype(np.float32)-Y0
+def _mod(s):
+    lo=BHI-PER
+    return lo+np.mod(s-lo,PER)
 def _samp(ys):
     return cv2.remap(_D,_xx32,ys,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
+_C=np.load('/root/earth/clean.npy')               # Terra limpa (sem texto antigo)
+_mh=np.load('/root/earth/clean_m.npy')[...,None]
+_hb=(np.load('/root/earth/hole.npy')>0).astype(np.uint8)
+_ring=((cv2.dilate(_hb,np.ones((121,121),np.uint8))>0)&(_hb==0))
 def earth(f, img):
     t=f/30.0; th=theta(t)
     if th<=1e-5: return img
     s=_beta+th
-    a=np.clip((s-(BHI-BL))/BL,0,1)                # zona de costura
-    A=_samp(_src(s)); B=_samp(_src(s-PER))
+    sm=np.where(s>BHI-PER, _mod(s), s)              # textura periódica na banda [70°,82°]
+    a=np.clip((sm-(BHI-BL))/BL,0,1)*(s>BHI-PER)     # costura: mistura com a cópia um período abaixo
+    A=_samp(_src(sm)); B=_samp(_src(sm-PER))
     Dr=A*(1-a[...,None]).astype(np.float32)+B*a[...,None].astype(np.float32)
     rg=img[Y0:Y1].copy()
-    # V9e: o texto antigo sai (vai ser desenhado em vetor depois do filtro); só a linha vermelha fica da frame
-    pres=((np.abs(rg-_plate()).mean(2)<30)&(_LINE>0)).astype(np.uint8)
-    pres=cv2.dilate(pres,np.ones((5,5),np.uint8)).astype(np.float32)
-    keep=1-np.clip(np.maximum(_hole,cv2.dilate(pres,np.ones((9,9),np.uint8))),0,1)
-    pres=cv2.GaussianBlur(pres,(0,0),1.5)[...,None]
-    E=_light(rg,keep)*Dr*(1-0.6*_dark)
-    k=_W*(1-pres)
-    rr_=float(rg[200:].mean())/max(float(_plate()[200:].mean()),1.0)   # clarão branco: a Terra fica como está nessas 3-4 frames
-    k=k*float(np.clip((1.35-rr_)/0.2,0,1))
-    img[Y0:Y1]=rg*(1-k)+E*k
-    out=img
-    return out
+    gain=(rg[_ring].mean(0)+1)/(_C[_ring].mean(0)+1)
+    rgc=rg*(1-_mh)+(_C*gain)*_mh                    # tira o texto antigo da frame
+    q=cv2.resize(rgc,(_w//4,_h//4),interpolation=cv2.INTER_AREA); q=cv2.GaussianBlur(q,(0,0),9)
+    Lt=cv2.resize(q,(_w,_h),interpolation=cv2.INTER_LINEAR)+4
+    E=Lt*Dr
+    rr_=float(rg[200:].mean())/max(float(_plate()[200:].mean()),1.0)
+    k=_W*float(np.clip((1.35-rr_)/0.2,0,1))
+    img[Y0:Y1]=rgc*(1-k)+E*k
+    return img

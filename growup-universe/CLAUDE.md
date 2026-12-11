@@ -36,7 +36,7 @@ Responder sempre em **português de Portugal**. O Nuno costuma dizer "podes usar
   refaz só um intervalo de frames e recodifica (útil para corrigir sem renderizar tudo).
   Natal V9d: overlays com `natal/extrair_overlay_v9d.py` (sem forçar a faixa inteira da frase, senão
   ficava uma faixa de Terra parada).
-- **V9e (10/12/2026, atual):** V9d + **texto vetorial** ("GROW uP", "UNIVERSE", "ONE PLATFORM. ONE ECOSYSTEM.")
+- **V9e (10/12/2026):** V9d + **texto vetorial** ("GROW uP", "UNIVERSE", "ONE PLATFORM. ONE ECOSYSTEM.")
   sem o contorno preto do original. `texto/vetorizar_texto.py` vetoriza as letras do plate (contornos +
   approxPolyDP, guardado em `texto/text_polys.json`, editável); `texto/text_lib.apply(f, frame)` desenha-as
   com anti-aliasing **depois** do filtro de cinema, com gradientes medidos (`text_colors.json`) e a mesma
@@ -44,13 +44,23 @@ Responder sempre em **português de Portugal**. O Nuno costuma dizer "podes usar
   sai em 362–366 para entrar a frase dourada). O texto antigo é tirado pela camada da Terra
   (`terra_lib`: só a linha vermelha fica da frame) e há um fundo escuro suave por trás (não é contorno).
   Renders: `render_v9e.py`, `render_natal_v9e.py`.
+- **V9f (11/12/2026, atual):** V9e + **"P" corrigido** (pontos editados à mão no polígono 6 de "grow" em
+  `texto/text_polys.json` — NÃO voltar a correr `vetorizar_texto.py`, senão perde-se a correção) +
+  **todo o texto 2,5 cm mais acima** (`text_lib.DY=180` px em 4K; o Nuno pediu 5 cm mas com 360 px o
+  "UNIVERSE" ficava no horizonte claro e no Natal por cima da árvore — escolheu 2,5 cm). Linha vermelha
+  agora vetorial (entra 344–350), sombra larga suave, gradientes menos escuros em baixo.
+  Terra: `render/terra_clean_prep.py` cria uma Terra limpa (frame 318 do v8 dentro do buraco do texto
+  antigo, ganho de cor pelo anel à volta) → `clean.npy`, `clean_m.npy`, `detail.npy` em `/root/earth`;
+  `terra_lib` usa banda periódica BHI=82°, PER=12°, BL=5° com `_mod` (sem linha de costura).
+  Natal V9f: `natal/extrair_overlay_v9f.py` (→ `/root/natal/ovf`, sem a frase dourada) + `render_natal_v9f.py`
+  (compõe a frase dourada subida DY).
 
 ## Onde estão os dados (não estão no git: o repo é público)
 No PC do Nuno (`grow-up-esport5`, Windows, RTX 3070), pastas ligadas à sessão:
-- `D:\GrowUp_Universe_Render\dados\growup_universe_dados_v2.zip` — **tudo o que os scripts
+- `D:\GrowUp_Universe_Render\dados\growup_universe_dados_v3.zip` — **tudo o que os scripts
   carregam** (luts, máscaras, textura IA do planeta, plate 4K, logo4x, áudios). ~35 MB.
 - `D:\GrowUp_Universe_Render\Entregaveis\GrowUp_Universe_Intro_v8_IA_4K.mp4` — fonte da formação.
-- `D:\GrowUp_Universe_Render\Entregaveis\v9e\` e `...\Natal_v9e\` — entregáveis atuais (v9, v9b, v9c, v9d = versões anteriores).
+- `D:\GrowUp_Universe_Render\Entregaveis\v9f\` e `...\Natal_v9f\` — entregáveis atuais (v9 … v9e = versões anteriores).
 - `D:\GrowUp_Universe_Render\GrowUp_Universe_HyperFrames\` — projetos HyperFrames.
 - `C:\Users\nc\Downloads\GrowUp_Universe_Intro_Natal.mp4` e `..._B_FINAL.mp4` — fontes do Natal.
 - Real-ESRGAN: `D:\GrowUp_Universe_Render\ferramentas\realesrgan\` (usar `-n realesrgan-x4plus -s 4 -t 128`;
@@ -62,7 +72,7 @@ No PC do Nuno (`grow-up-esport5`, Windows, RTX 3070), pastas ligadas à sessão:
    → desempacota para `/root/x`, `/root/y`, `/root/hf`, `/root/natal` (caminhos fixos dos scripts).
 3. Antes da V9d: `python3 /root/earth/earth_prep.py` (gera `/root/earth/detail.npy`, ~10 s).
    Renderizar (single process; ~16–20 min a intro 4K, ~1 h o loop de 40 s):
-   - Intro atual (V9e): `cd /root/y && python3 render_v9e.py intro` → `/root/y/v9e_intro_4K.mp4`
+   - Intro atual (V9f): `python3 /root/earth/clean_prep.py` e depois `cd /root/y && python3 render_v9f.py intro` → `/root/y/v9f_intro_4K.mp4`
      (V9d: `render_v9d.py`)
      (`render.py intro` = V9 original)
    - Marca de água: `python3 render.py wm` → ProRes 4444 (16-bit alfa, ~1 GB) — depois reduzir
@@ -70,7 +80,7 @@ No PC do Nuno (`grow-up-esport5`, Windows, RTX 3070), pastas ligadas à sessão:
    - Fundo de stream 40 s: `python3 render.py stream`
    - Natal: `python3 /path/natal/extrair_overlay.py` (gera `/root/natal/ov/*.png`, ~2 min) e
      depois `python3 render_natal.py intro` → `/root/natal/natal_v9_4K.mp4`.
-     Natal atual: `natal/extrair_overlay_v9d.py` + `render_natal_v9e.py intro`.
+     Natal atual: `natal/extrair_overlay_v9f.py` + `render_natal_v9f.py intro`.
 4. Formatos: `bash growup-universe/formatos.sh master_4K.mp4 Prefixo` (1080p, Reel 9:16, Quadrado 1:1).
 5. Entregar: `SendUserFile` e depois `device_commit_files` com o **fileUuid** para
    `D:\GrowUp_Universe_Render\Entregaveis\<versão>\`.

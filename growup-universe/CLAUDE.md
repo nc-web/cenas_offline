@@ -55,16 +55,22 @@ Responder sempre em **português de Portugal**. O Nuno costuma dizer "podes usar
   Natal V9f: `natal/extrair_overlay_v9f.py` (→ `/root/natal/ovf`, sem a frase dourada) + `render_natal_v9f.py`
   (compõe a frase dourada subida DY).
 
-- **V9g (11/12/2026, atual):** V9f + **planeta principal a rodar logo após a explosão**: camada do planeta entra
+- **V9g (11/12/2026):** V9f + **planeta principal a rodar logo após a explosão**: camada do planeta entra
   aos 10,45–10,8 s (antes 11,0–11,3; frames ≥313 passam por `compose`), rotação desde 10,5 s a `TAU/18`
   (20°/s, ~110° até ao fim; antes 9°/s, quase invisível). Renders: `render_v9g.py`, `render_natal_v9g.py`.
+
+- **V9h (11/12/2026, atual):** planeta roda **desde que fica formado (9,0 s)** — confirmado nos frames do v8:
+  8,0 s ainda nebulosa/estilhaços, 8,4 s bola luminosa, 9,0 s superfície completa, 9,2 s começa o logo,
+  ~10,0 s clarão. De 9,0 a 10,8 s (`spin_early`) soma-se ao vídeo v8 só a diferença `planet(phi)-planet(0)`
+  dentro do disco (menos o logo à medida que aparece, e menos onde o clarão satura, lum>215), para manter
+  logo e clarão originais; a partir de 10,45 s entra a camada `compose` como na V9g. Rotação TAU/18 desde 9,0 s.
 
 ## Onde estão os dados (não estão no git: o repo é público)
 No PC do Nuno (`grow-up-esport5`, Windows, RTX 3070), pastas ligadas à sessão:
 - `D:\GrowUp_Universe_Render\dados\growup_universe_dados_v3.zip` — **tudo o que os scripts
   carregam** (luts, máscaras, textura IA do planeta, plate 4K, logo4x, áudios). ~35 MB.
 - `D:\GrowUp_Universe_Render\Entregaveis\GrowUp_Universe_Intro_v8_IA_4K.mp4` — fonte da formação.
-- `D:\GrowUp_Universe_Render\Entregaveis\v9g\` e `...\Natal_v9g\` — entregáveis atuais (v9 … v9f = versões anteriores).
+- `D:\GrowUp_Universe_Render\Entregaveis\v9h\` e `...\Natal_v9h\` — entregáveis atuais (v9 … v9g = versões anteriores).
 - `D:\GrowUp_Universe_Render\GrowUp_Universe_HyperFrames\` — projetos HyperFrames.
 - `C:\Users\nc\Downloads\GrowUp_Universe_Intro_Natal.mp4` e `..._B_FINAL.mp4` — fontes do Natal.
 - Real-ESRGAN: `D:\GrowUp_Universe_Render\ferramentas\realesrgan\` (usar `-n realesrgan-x4plus -s 4 -t 128`;
@@ -76,7 +82,7 @@ No PC do Nuno (`grow-up-esport5`, Windows, RTX 3070), pastas ligadas à sessão:
    → desempacota para `/root/x`, `/root/y`, `/root/hf`, `/root/natal` (caminhos fixos dos scripts).
 3. Antes da V9d: `python3 /root/earth/earth_prep.py` (gera `/root/earth/detail.npy`, ~10 s).
    Renderizar (single process; ~16–20 min a intro 4K, ~1 h o loop de 40 s):
-   - Intro atual (V9g): `python3 /root/earth/clean_prep.py` e depois `cd /root/y && python3 render_v9g.py intro` → `/root/y/v9g_intro_4K.mp4`
+   - Intro atual (V9h): `python3 /root/earth/clean_prep.py` e depois `cd /root/y && python3 render_v9h.py intro` → `/root/y/v9h_intro_4K.mp4`
      (V9d: `render_v9d.py`)
      (`render.py intro` = V9 original)
    - Marca de água: `python3 render.py wm` → ProRes 4444 (16-bit alfa, ~1 GB) — depois reduzir
@@ -84,7 +90,7 @@ No PC do Nuno (`grow-up-esport5`, Windows, RTX 3070), pastas ligadas à sessão:
    - Fundo de stream 40 s: `python3 render.py stream`
    - Natal: `python3 /path/natal/extrair_overlay.py` (gera `/root/natal/ov/*.png`, ~2 min) e
      depois `python3 render_natal.py intro` → `/root/natal/natal_v9_4K.mp4`.
-     Natal atual: `natal/extrair_overlay_v9f.py` + `render_natal_v9g.py intro`.
+     Natal atual: `natal/extrair_overlay_v9f.py` + `render_natal_v9h.py intro`.
 4. Formatos: `bash growup-universe/formatos.sh master_4K.mp4 Prefixo` (1080p, Reel 9:16, Quadrado 1:1).
 5. Entregar: `SendUserFile` e depois `device_commit_files` com o **fileUuid** para
    `D:\GrowUp_Universe_Render\Entregaveis\<versão>\`.

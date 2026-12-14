@@ -89,11 +89,13 @@ _YY, _XX = np.mgrid[0:H // 2, 0:W // 2].astype(np.float32)
 def star_core(f, cx=1852, cy=878):
     """núcleo em meia resolução, 3 canais (ou None)"""
     t = f / 30
-    a = sst(0.3, 1.2, t) * (1 - sst(8.0, 8.6, t))
+    a = sst(0.3, 3.0, t) * (1 - sst(8.0, 8.6, t))            # V9k: acende devagar, ao ritmo da poeira
     if a <= 0: return None
     r = np.hypot(_XX - cx / 2, _YY - cy / 2) * 2
     br = a * (0.85 + 0.15 * math.sin(t * 5.1))
-    w = (np.exp(-r / 7) * 230 + np.exp(-r / 28) * 70)[..., None] * np.array([0.95, 1.0, 1.0], np.float32)
+    wh = sst(1.5, 4.0, t)                                     # V9k: começa laranja, fica branco-quente aos 1,5-4 s
+    cc = np.array([0.30, 0.62, 1.0], np.float32) * (1 - wh) + np.array([0.95, 1.0, 1.0], np.float32) * wh
+    w = (np.exp(-r / 7) * 230 * (0.55 + 0.45 * wh) + np.exp(-r / 28) * 70)[..., None] * cc
     y = (np.exp(-r / 110) * 28)[..., None] * np.array([0.25, 0.65, 1.0], np.float32)
     return ((w + y) * br).astype(np.float32)
 
@@ -123,4 +125,16 @@ def enhance(f, t, V):
     d -= V; d *= cv2.resize(mh, (W, H))[..., None]; V += d; del d
     img = dust(f); img *= cv2.resize(dsc.astype(np.float32), (W, H))[..., None]; V += img; del img
     V += cv2.resize(ex, (W, H))
+    # V9k: o núcleo do v8 acende de repente em branco ao ~1 s -> amortecer e tingir de laranja até ~4 s
+    wh = sst(1.5, 4.0, t); lit = sst(0.3, 3.0, t)
+    if wh < 1 and t < 8.0:
+        cx, cy, R = 1852, 878, 420
+        y0, y1, x0, x1 = cy - R, cy + R, cx - R, cx + R
+        yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+        cm = np.exp(-(((xx - cx) ** 2 + (yy - cy) ** 2) / (2 * 150.0 ** 2)))[..., None]
+        P = V[y0:y1, x0:x1]
+        lum = P.mean(2, keepdims=True)
+        orange = lum * np.array([0.32, 0.66, 1.15], np.float32) * (0.55 + 0.45 * lit)
+        f_ = cm * (1 - wh) * 0.85
+        V[y0:y1, x0:x1] = P * (1 - f_) + orange * f_
     return V

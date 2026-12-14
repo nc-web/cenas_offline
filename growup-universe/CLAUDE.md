@@ -72,7 +72,7 @@ Responder sempre em **português de Portugal**. O Nuno costuma dizer "podes usar
   diferença média entre frames consecutivos desfocados na zona do núcleo (pico ≈ 2× os vizinhos).
   Feito com `/root/earth/splice.py render_v9i <v9h.mp4> <v9i.mp4> 168 193` (só re-renderiza esses frames).
 
-- **V9j (11/12/2026, atual):** **formação 0–9 s refeita para ficar nítida e realista** (`formacao/`).
+- **V9j (11/12/2026):** **formação 0–9 s refeita para ficar nítida e realista** (`formacao/`).
   As partículas do v8 IA são traços esborratados (filas de pontos) — redesenhá-las só realçava o defeito, por isso
   a poeira é procedimental: `dust.c` → `libdust.so` (gcc -O3 -shared) desenha ~800 mil splats gaussianos
   (pó fino, grãos, faíscas, anéis exteriores) em órbita kepleriana no plano do disco medido no v8
@@ -87,12 +87,17 @@ Responder sempre em **português de Portugal**. O Nuno costuma dizer "podes usar
   (o 6.º argumento do splice é a fonte). Nesta ordem o `nucleo` fica por cima da formação. Poeira some 8,1–8,5 s. Prep: `measure.py` (cria small.npy + disk.json),
   `energy_prep.py`, compilar `dust.c` em `/root/form`.
 
+- **V9k (14/12/2026, atual):** núcleo acende aos poucos (o Nuno achou a 'mancha branca' ao 1 s demasiado opaca):
+  brilho de estrela 0,3→3,0 s (antes 0,3→1,2) e começa laranja, só fica branco-quente 1,5→4,0 s; o núcleo branco
+  do próprio v8 (acende de repente ~1 s) é amortecido e tingido de laranja na mesma curva (fim de `enhance`,
+  gaussiana σ150 px à volta de (1852,878)). `make_src.py` + `splice.py render_v9k <v9j> <v9k> 0 125 v8_form.mp4`.
+
 ## Onde estão os dados (não estão no git: o repo é público)
 No PC do Nuno (`grow-up-esport5`, Windows, RTX 3070), pastas ligadas à sessão:
 - `D:\GrowUp_Universe_Render\dados\growup_universe_dados_v3.zip` — **tudo o que os scripts
   carregam** (luts, máscaras, textura IA do planeta, plate 4K, logo4x, áudios). ~35 MB.
 - `D:\GrowUp_Universe_Render\Entregaveis\GrowUp_Universe_Intro_v8_IA_4K.mp4` — fonte da formação.
-- `D:\GrowUp_Universe_Render\Entregaveis\v9j\` e `...\Natal_v9j\` — entregáveis atuais (v9 … v9i = versões anteriores).
+- `D:\GrowUp_Universe_Render\Entregaveis\v9k\` e `...\Natal_v9k\` — entregáveis atuais (v9 … v9j = versões anteriores).
 - `D:\GrowUp_Universe_Render\GrowUp_Universe_HyperFrames\` — projetos HyperFrames.
 - `C:\Users\nc\Downloads\GrowUp_Universe_Intro_Natal.mp4` e `..._B_FINAL.mp4` — fontes do Natal.
 - Real-ESRGAN: `D:\GrowUp_Universe_Render\ferramentas\realesrgan\` (usar `-n realesrgan-x4plus -s 4 -t 128`;
@@ -104,7 +109,7 @@ No PC do Nuno (`grow-up-esport5`, Windows, RTX 3070), pastas ligadas à sessão:
    → desempacota para `/root/x`, `/root/y`, `/root/hf`, `/root/natal` (caminhos fixos dos scripts).
 3. Antes da V9d: `python3 /root/earth/earth_prep.py` (gera `/root/earth/detail.npy`, ~10 s).
    Renderizar (single process; ~16–20 min a intro 4K, ~1 h o loop de 40 s):
-   - Intro atual (V9j): `python3 /root/earth/clean_prep.py` e depois `cd /root/y && python3 render_v9j.py intro` → `/root/y/v9j_intro_4K.mp4`
+   - Intro atual (V9k): `python3 /root/earth/clean_prep.py` e depois `cd /root/y && python3 render_v9k.py intro` → `/root/y/v9k_intro_4K.mp4`
      (V9d: `render_v9d.py`)
      (`render.py intro` = V9 original)
    - Marca de água: `python3 render.py wm` → ProRes 4444 (16-bit alfa, ~1 GB) — depois reduzir
@@ -112,7 +117,7 @@ No PC do Nuno (`grow-up-esport5`, Windows, RTX 3070), pastas ligadas à sessão:
    - Fundo de stream 40 s: `python3 render.py stream`
    - Natal: `python3 /path/natal/extrair_overlay.py` (gera `/root/natal/ov/*.png`, ~2 min) e
      depois `python3 render_natal.py intro` → `/root/natal/natal_v9_4K.mp4`.
-     Natal atual: `natal/extrair_overlay_v9f.py` + `render_natal_v9j.py intro`.
+     Natal atual: `natal/extrair_overlay_v9f.py` + `render_natal_v9k.py intro`.
 4. Formatos: `bash growup-universe/formatos.sh master_4K.mp4 Prefixo` (1080p, Reel 9:16, Quadrado 1:1).
 5. Entregar: `SendUserFile` e depois `device_commit_files` com o **fileUuid** para
    `D:\GrowUp_Universe_Render\Entregaveis\<versão>\`.

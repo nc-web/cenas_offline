@@ -35,6 +35,11 @@ Layout que o Nuno aprovou: **pessoa(s) à direita/centro-direita, bloco de texto
     proceduralmente** (gradiente radial, losangos concêntricos, pontos halftone, brilhos) —
     fica nítido em FHD, ao contrário de ampliar o padrão.
 - Exemplos completos: `exemplos/expedition33_16x9.py`, `exemplos/streamers_de_ouro_16x9.py`.
+- **Apresentação da equipa** (vários jogadores a ocupar a largura toda): `exemplos/equipa_16x9.py`
+  (MLBB 5 jogadoras, Call of Duty 4 jogadores) — equipa encostada à direita/em baixo com o braço do
+  jogador cortado pela margem desvanecido, coluna à esquerda com logo, "APRESENTAÇÃO"/"DA EQUIPA" em
+  duas linhas, etiqueta do jogo e logo/nome do jogo. Precisa do SR 2x (equipa ampliada ~1.3x).
+  Correr cutouts e depois os 2 EDSR em sequência num só `nohup` (~25 min no total).
 
 ### A2) Posters em alta resolução (≥1150 px de largura, ex.: exportados do Instagram em .webp)
 **Não é preciso EDSR** (escala final ≤ 1) — converter para PNG e trabalhar direto (~5 min por lote).
